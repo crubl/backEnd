@@ -2,10 +2,12 @@ package app.player;
 
 import app.exception.ValidationException;
 
+import java.util.concurrent.atomic.AtomicLong;
+
 public abstract class Player {
     private final int id;
     private String name;
-    private long exp;
+    private final AtomicLong exp = new AtomicLong(0);
 
     protected Player(int id, String name) {
         this.id = id;
@@ -13,12 +15,11 @@ public abstract class Player {
             throw new ValidationException("Имя игрока не может быть пустым");
         }
         this.name = name;
-        this.exp = 0;
     }
 
-    public int getId() { return id;}
+    public int getId() { return id; }
     public String getName() { return name; }
-    public long getExp() { return exp; }
+    public long getExp() { return exp.get(); }
 
     public void setName(String name) {
         if (name == null || name.isBlank()) {
@@ -31,7 +32,11 @@ public abstract class Player {
         if (time < 0) {
             throw new ValidationException("Опыт не может быть отрицательным");
         }
-        this.exp += time;
+        try {
+            exp.updateAndGet(current -> Math.addExact(current, time));
+        } catch (ArithmeticException e) {
+            throw new ValidationException("Переполнение опыта игрока");
+        }
     }
 
     public abstract int maxActiveTourments();
