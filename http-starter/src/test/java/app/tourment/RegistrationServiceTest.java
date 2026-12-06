@@ -1,10 +1,14 @@
 package app.tourment;
 
+import app.LockRegistry;
 import app.Storage;
 import app.exception.ConflictException;
 import app.exception.NotFoundException;
 import app.player.Player;
 import app.player.PlayerService;
+import app.repository.PlayerRepository;
+import app.repository.RegistrationRepository;
+import app.repository.TourmentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -20,9 +24,14 @@ class RegistrationServiceTest {
     @BeforeEach
     void setUp() {
         store = new Storage();
-        playerService = new PlayerService(store);
-        tourmentService = new TourmentService(store);
-        service = new RegistrationService(store, playerService, tourmentService);
+        PlayerRepository playerRepo = new PlayerRepository(store);
+        TourmentRepository tourmentRepo = new TourmentRepository(store);
+        RegistrationRepository registrationRepo = new RegistrationRepository(store);
+        LockRegistry locks = new LockRegistry();
+
+        playerService = new PlayerService(playerRepo, registrationRepo, locks);
+        tourmentService = new TourmentService(tourmentRepo, registrationRepo, locks);
+        service = new RegistrationService(registrationRepo, playerService, tourmentService, locks);
     }
 
     @Test

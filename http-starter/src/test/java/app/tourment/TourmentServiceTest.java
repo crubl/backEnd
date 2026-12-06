@@ -1,9 +1,12 @@
 package app.tourment;
 
+import app.LockRegistry;
 import app.Storage;
 import app.exception.ConflictException;
 import app.exception.NotFoundException;
 import app.exception.ValidationException;
+import app.repository.RegistrationRepository;
+import app.repository.TourmentRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -17,7 +20,10 @@ class TourmentServiceTest {
     @BeforeEach
     void setUp() {
         store = new Storage();
-        service = new TourmentService(store);
+        TourmentRepository tourmentRepo = new TourmentRepository(store);
+        RegistrationRepository registrationRepo = new RegistrationRepository(store);
+        LockRegistry locks = new LockRegistry();
+        service = new TourmentService(tourmentRepo, registrationRepo, locks);
     }
 
     @Test

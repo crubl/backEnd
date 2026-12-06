@@ -1,8 +1,11 @@
 package app.player;
 
+import app.LockRegistry;
 import app.Storage;
 import app.exception.NotFoundException;
 import app.exception.ValidationException;
+import app.repository.PlayerRepository;
+import app.repository.RegistrationRepository;
 import app.tourment.Registration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -19,7 +22,10 @@ class PlayerServiceTest {
     @BeforeEach
     void setUp() {
         store = new Storage();
-        service = new PlayerService(store);
+        PlayerRepository playerRepo = new PlayerRepository(store);
+        RegistrationRepository registrationRepo = new RegistrationRepository(store);
+        LockRegistry locks = new LockRegistry();
+        service = new PlayerService(playerRepo, registrationRepo, locks);
     }
 
     @Test

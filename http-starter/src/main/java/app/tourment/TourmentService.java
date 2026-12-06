@@ -1,22 +1,30 @@
 package app.tourment;
 
-import app.Storage;
+import app.LockRegistry;
 import app.exception.NotFoundException;
 import app.exception.ValidationException;
+import app.repository.RegistrationRepository;
+import app.repository.TourmentRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 @Service
 public class TourmentService {
-    private final Storage store;
+    private final TourmentRepository tourmentRepo;
+    private final RegistrationRepository registrationRepo;
+    private final LockRegistry locks;
 
-    public TourmentService(Storage store) {
-        this.store = store;
+    public TourmentService(TourmentRepository tourmentRepo,
+                           RegistrationRepository registrationRepo,
+                           LockRegistry locks) {
+        this.tourmentRepo = tourmentRepo;
+        this.registrationRepo = registrationRepo;
+        this.locks = locks;
     }
 
     public List<Tourment> getAll(String type) {
-        return store.tourments.values().stream()
+        return tourmentRepo.findAll().stream()
                 .filter(t -> type == null || t.type().equalsIgnoreCase(type))
                 .toList();
     }
@@ -25,11 +33,8 @@ public class TourmentService {
         if (id <= 0) {
             throw new ValidationException("id должен быть положительным");
         }
-        Tourment tourment = store.tourments.get(id);
-        if (tourment == null) {
-            throw new NotFoundException("Турнир с id " + id + " не найден");
-        }
-        return tourment;
+        return tourmentRepo.findById(id)
+                .orElseThrow(() -> new NotFoundException("Турнир с id " + id + " не найден"));
     }
 
     public Tourment create(String type, String name, int gameId,
@@ -41,38 +46,38 @@ public class TourmentService {
             throw new ValidationException("Тип турнира не может быть пустым");
         }
 
-        int id = store.tourmentSeq.getAndIncrement();
-
+        int id = tourmentRepo.nextId();
         Tourment tourment = switch (type.toUpperCase()) {
             case "NOOB" -> new NoobTourment(id, gameId, name, minExp, minPlayers, duration);
             case "PRO" -> new ProTourment(id, gameId, name, minExp, minPlayers, duration);
             default -> throw new ValidationException("Неизвестный тип турнира: " + type);
         };
-
-        store.tourments.put(id, tourment);
-        return tourment;
+        return tourmentRepo.save(tourment);
     }
 
     public Tourment update(int id, String newName) {
         Tourment tourment = getById(id);
-        if (newName != null && !newName.isBlank()) {
-            tourment.setName(newName);
+        if (newName == null) {
+            return tourment;
         }
+        tourment.setName(newName);  // "" → ValidationException → 400
         return tourment;
     }
 
     public Tourment changeStatus(int id) {
-        Tourment tourment = getById(id);
-        long registeredCount = store.registrations.values().stream()
-                .filter(r -> r.getTournamentId() == id)
-                .count();
-        tourment.changeStatus((int) registeredCount);
-        return tourment;
+        synchronized (locks.domainLock) {
+            Tourment tourment = getById(id);
+            long registeredCount = registrationRepo.countByTournament(id);
+            tourment.changeStatus((int) registeredCount);
+            return tourment;
+        }
     }
 
     public void delete(int id) {
-        getById(id);
-        store.tourments.remove(id);
-        store.registrations.values().removeIf(r -> r.getTournamentId() == id);
+        synchronized (locks.domainLock) {
+            getById(id);
+            tourmentRepo.deleteById(id);
+            registrationRepo.deleteByTournamentId(id);
+        }
     }
 }

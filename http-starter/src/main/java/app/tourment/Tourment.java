@@ -1,7 +1,8 @@
 package app.tourment;
 
-import app.exception.ValidationException;
 import app.exception.ConflictException;
+import app.exception.ValidationException;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 public abstract class Tourment {
     public enum Status {
@@ -18,7 +19,6 @@ public abstract class Tourment {
     private Status status;
     private String name;
 
-
     protected Tourment(int id, int gameId, String name,
                        int minExp, int minPlayers, int duration) {
         this.id = id;
@@ -33,7 +33,7 @@ public abstract class Tourment {
     public int getId() { return id; }
     public int getGameId() { return gameId; }
     public String getName() { return name; }
-    public int getMinExp() { return minExp;}
+    public int getMinExp() { return minExp; }
     public int getMinPlayers() { return minPlayers; }
     public int getDuration() { return duration; }
     public Status getStatus() { return status; }
@@ -53,10 +53,13 @@ public abstract class Tourment {
                                 + ", зарегистрировано " + registeredCount);
             }
             this.status = Status.Going;
+        } else if (status == Status.Going) {
+            this.status = Status.Finished;
+        } else {
+            throw new ConflictException("Турнир уже закончился и возобновить его нельзя");
         }
-        else if (status == Status.Going) { this.status = Status.Finished; }
-        else { throw new ConflictException("Турнир уже закончился и возобновить его нельзя"); }
     }
 
+    @JsonProperty("type")
     public abstract String type();
 }

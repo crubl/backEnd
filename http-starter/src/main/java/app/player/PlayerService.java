@@ -1,22 +1,30 @@
 package app.player;
 
-import app.Storage;
+import app.LockRegistry;
 import app.exception.NotFoundException;
 import app.exception.ValidationException;
+import app.repository.PlayerRepository;
+import app.repository.RegistrationRepository;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
 
 @Service
 public class PlayerService {
-    private final Storage store;
+    private final PlayerRepository playerRepo;
+    private final RegistrationRepository registrationRepo;
+    private final LockRegistry locks;
 
-    public PlayerService(Storage store) {
-        this.store = store;
+    public PlayerService(PlayerRepository playerRepo,
+                         RegistrationRepository registrationRepo,
+                         LockRegistry locks) {
+        this.playerRepo = playerRepo;
+        this.registrationRepo = registrationRepo;
+        this.locks = locks;
     }
 
     public List<Player> getAll(String type) {
-        return store.players.values().stream()
+        return playerRepo.findAll().stream()
                 .filter(p -> type == null || p.type().equalsIgnoreCase(type))
                 .toList();
     }
@@ -29,32 +37,29 @@ public class PlayerService {
             throw new ValidationException("type не должно быть пустым");
         }
 
-        int id = store.playerSeq.getAndIncrement();
-
+        int id = playerRepo.nextId();
         Player player = switch (type.toUpperCase()) {
             case "NOOB" -> new NoobPlayer(id, name);
             case "PRO" -> new ProPlayer(id, name);
             default -> throw new ValidationException("Неизвестный тип игрока: " + type);
         };
-
-        store.players.put(id, player);
-        return player;
+        return playerRepo.save(player);
     }
 
     public Player getById(int id) {
         if (id <= 0) {
-            throw new ValidationException("id не может быть отрицательным");
+            throw new ValidationException("id должен быть положительным");
         }
-        Player player = store.players.get(id);
-        if (player == null) {
-            throw new NotFoundException("Игрок с id " + id + " не найден");
-        }
-        return player;
+        return playerRepo.findById(id)
+                .orElseThrow(() -> new NotFoundException("Игрок с id " + id + " не найден"));
     }
 
     public Player update(int id, String newName) {
         Player player = getById(id);
-        player.setName(newName);
+        if (newName == null) {
+            return player;
+        }
+        player.setName(newName);  // "" → ValidationException → 400
         return player;
     }
 
@@ -65,8 +70,10 @@ public class PlayerService {
     }
 
     public void delete(int id) {
-        getById(id);
-        store.players.remove(id);
-        store.registrations.values().removeIf(r -> r.getPlayerId() == id);
+        synchronized (locks.domainLock) {
+            getById(id);
+            playerRepo.deleteById(id);
+            registrationRepo.deleteByPlayerId(id);
+        }
     }
 }

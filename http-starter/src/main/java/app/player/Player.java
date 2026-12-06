@@ -1,6 +1,7 @@
 package app.player;
 
 import app.exception.ValidationException;
+import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.util.concurrent.atomic.AtomicLong;
 
@@ -40,5 +41,7 @@ public abstract class Player {
     }
 
     public abstract int maxActiveTourments();
+
+    @JsonProperty("type")
     public abstract String type();
 }
