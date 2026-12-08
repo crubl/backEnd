@@ -17,8 +17,8 @@ public class RegistrationController {
     }
 
     public record RegisterRequest(
-            @Positive(message = "tournamentId должен быть положительным") int tournamentId,
-            @Positive(message = "playerId должен быть положительным") int playerId) {}
+            @Positive(message = "tournamentId должен быть положительным") Long tournamentId,
+            @Positive(message = "playerId должен быть положительным") Long playerId) {}
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)

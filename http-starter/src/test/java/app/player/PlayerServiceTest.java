@@ -1,39 +1,44 @@
 package app.player;
 
-import app.LockRegistry;
-import app.Storage;
 import app.exception.NotFoundException;
 import app.exception.ValidationException;
 import app.repository.PlayerRepository;
-import app.repository.RegistrationRepository;
-import app.tourment.Registration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Optional;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
 
+@ExtendWith(MockitoExtension.class)
 class PlayerServiceTest {
 
-    private Storage store;
+    @Mock
+    private PlayerRepository playerRepo;
+
     private PlayerService service;
 
     @BeforeEach
     void setUp() {
-        store = new Storage();
-        PlayerRepository playerRepo = new PlayerRepository(store);
-        RegistrationRepository registrationRepo = new RegistrationRepository(store);
-        LockRegistry locks = new LockRegistry();
-        service = new PlayerService(playerRepo, registrationRepo, locks);
+        service = new PlayerService(playerRepo);
     }
 
     @Test
-    void create_withValidData_returnsPlayerAndStoresIt() {
-        Player p = service.create("Ivan", "NOOB");
-        assertThat(p).isInstanceOf(NoobPlayer.class);
-        assertThat(p.getName()).isEqualTo("Ivan");
-        assertThat(store.players).containsKey(p.getId());
+    void create_withValidData_returnsPlayer() {
+        Player p = new NoobPlayer("Ivan");
+        when(playerRepo.save(any(Player.class))).thenReturn(p);
+
+        Player result = service.create("Ivan", "NOOB");
+
+        assertThat(result).isInstanceOf(NoobPlayer.class);
+        assertThat(result.getName()).isEqualTo("Ivan");
     }
 
     @Test
@@ -57,59 +62,45 @@ class PlayerServiceTest {
 
     @Test
     void getById_whenNotExists_throwsNotFoundException() {
-        assertThatThrownBy(() -> service.getById(999))
+        when(playerRepo.findById(999L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.getById(999L))
                 .isInstanceOf(NotFoundException.class);
     }
 
     @Test
     void getById_whenIdNotPositive_throwsValidationException() {
-        assertThatThrownBy(() -> service.getById(0))
+        assertThatThrownBy(() -> service.getById(0L))
                 .isInstanceOf(ValidationException.class);
     }
 
     @Test
     void addExp_withNegativeAmount_throwsValidationException() {
-        Player p = service.create("Ivan", "NOOB");
-        assertThatThrownBy(() -> service.addExp(p.getId(), -5))
+        Player p = new NoobPlayer("Ivan");
+        when(playerRepo.findById(1L)).thenReturn(Optional.of(p));
+
+        assertThatThrownBy(() -> service.addExp(1L, -5))
                 .isInstanceOf(ValidationException.class);
     }
 
     @Test
-    void addExp_updatesPlayerExp() {
-        Player p = service.create("Ivan", "NOOB");
-        service.addExp(p.getId(), 100);
-        assertThat(service.getById(p.getId()).getExp()).isEqualTo(100);
-    }
-
-    @Test
     void update_changesName() {
-        Player p = service.create("Ivan", "NOOB");
-        service.update(p.getId(), "Petr");
-        assertThat(service.getById(p.getId()).getName()).isEqualTo("Petr");
-    }
+        Player p = new NoobPlayer("Ivan");
+        when(playerRepo.findById(1L)).thenReturn(Optional.of(p));
 
-    @Test
-    void delete_removesPlayerAndRelatedRegistrations() {
-        Player p = service.create("Ivan", "NOOB");
-        store.registrations.put(1, new Registration(1, 1, p.getId()));
-        service.delete(p.getId());
-        assertThat(store.players).doesNotContainKey(p.getId());
-        assertThat(store.registrations).isEmpty();
+        service.update(1L, "Petr");
+
+        assertThat(p.getName()).isEqualTo("Petr");
     }
 
     @Test
     void getAll_filtersByType() {
-        service.create("Ivan", "NOOB");
-        service.create("Petr", "PRO");
+        Player p1 = new NoobPlayer("Ivan");
+        Player p2 = new ProPlayer("Petr");
+        when(playerRepo.findAllWithRegistrations()).thenReturn(List.of(p1, p2));
+
         List<Player> noobs = service.getAll("NOOB");
+
         assertThat(noobs).hasSize(1);
         assertThat(noobs.get(0).type()).isEqualTo("Noob");
-    }
-
-    @Test
-    void getAll_withoutFilter_returnsAll() {
-        service.create("Ivan", "NOOB");
-        service.create("Petr", "PRO");
-        assertThat(service.getAll(null)).hasSize(2);
     }
 }

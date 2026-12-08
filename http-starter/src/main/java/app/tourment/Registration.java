@@ -1,17 +1,31 @@
 package app.tourment;
 
-public class Registration {
-    private final int id;
-    private final int tournamentId;
-    private final int playerId;
+import app.player.Player;
+import jakarta.persistence.*;
 
-    public Registration(int id, int tournamentId, int playerId) {
-        this.id = id;
-        this.tournamentId = tournamentId;
-        this.playerId = playerId;
+@Entity
+@Table(name = "registrations")
+public class Registration {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "player_id", nullable = false)
+    private Player player;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tournament_id", nullable = false)
+    private Tourment tournament;
+
+    protected Registration() {}
+
+    public Registration(Player player, Tourment tournament) {
+        this.player = player;
+        this.tournament = tournament;
     }
 
-    public int getId() { return id; }
-    public int getTournamentId() { return tournamentId; }
-    public int getPlayerId() { return playerId; }
+    public Long getId() { return id; }
+    public Player getPlayer() { return player; }
+    public Tourment getTournament() { return tournament; }
 }

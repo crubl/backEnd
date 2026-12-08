@@ -33,28 +33,27 @@ public class TourmentController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Tourment create(@Valid @RequestBody CreateTourmentRequest req) {
-        return service.create(req.type(), req.name(), req.gameId(),
-                req.minExp(), req.minPlayers(), req.duration());
+        return service.create(req.type(), req.name(), req.gameId(), req.minExp(), req.minPlayers(), req.duration());
     }
 
     @GetMapping("/{id}")
-    public Tourment getById(@PathVariable int id) {
+    public Tourment getById(@PathVariable Long id) {
         return service.getById(id);
     }
 
     @PutMapping("/{id}")
-    public Tourment update(@PathVariable int id, @RequestBody Map<String, String> body) {
+    public Tourment update(@PathVariable Long id, @RequestBody Map<String, String> body) {
         return service.update(id, body.get("name"));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable int id) {
+    public void delete(@PathVariable Long id) {
         service.delete(id);
     }
 
     @PostMapping("/{id}/status")
-    public Tourment changeStatus(@PathVariable int id) {
+    public Tourment changeStatus(@PathVariable Long id) {
         return service.changeStatus(id);
     }
 }

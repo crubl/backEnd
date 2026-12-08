@@ -40,23 +40,23 @@ public class PlayerController {
     }
 
     @GetMapping("/{id}")
-    public Player getById(@PathVariable int id) {
+    public Player getById(@PathVariable Long id) {
         return service.getById(id);
     }
 
     @PutMapping("/{id}")
-    public Player update(@PathVariable int id, @RequestBody Map<String, String> body) {
+    public Player update(@PathVariable Long id, @RequestBody Map<String, String> body) {
         return service.update(id, body.get("name"));
     }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void delete(@PathVariable int id) {
+    public void delete(@PathVariable Long id) {
         service.delete(id);
     }
 
     @PostMapping("/{id}/exp")
-    public Player addExp(@PathVariable int id, @Valid @RequestBody AddExpRequest req) {
+    public Player addExp(@PathVariable Long id, @Valid @RequestBody AddExpRequest req) {
         return service.addExp(id, req.amount());
     }
 }

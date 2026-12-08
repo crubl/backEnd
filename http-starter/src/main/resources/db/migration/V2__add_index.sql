@@ -1,0 +1,1 @@
+CREATE INDEX idx_registrations_player ON registrations(player_id);
