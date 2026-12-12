@@ -71,7 +71,6 @@ class PlayerServiceTest {
     @Test
     void addExp_withNegativeAmount_throwsValidationException() {
         Player p = service.create("Ivan", "NOOB");
-        // ИСПРАВЛЕНО: -5 заменено на new BigDecimal("-5")
         assertThatThrownBy(() -> service.addExp(p.getId(), new BigDecimal("-5")))
                 .isInstanceOf(ValidationException.class);
     }
@@ -79,7 +78,6 @@ class PlayerServiceTest {
     @Test
     void addExp_withFractionalAmount_throwsValidationException() {
         Player p = service.create("Ivan", "NOOB");
-        // Новый тест: проверяем, что дробное число не проходит
         assertThatThrownBy(() -> service.addExp(p.getId(), new BigDecimal("-0.5")))
                 .isInstanceOf(ValidationException.class);
         assertThatThrownBy(() -> service.addExp(p.getId(), new BigDecimal("1.9")))
@@ -89,7 +87,6 @@ class PlayerServiceTest {
     @Test
     void addExp_updatesPlayerExp() {
         Player p = service.create("Ivan", "NOOB");
-        // ИСПРАВЛЕНО: 100 заменено на new BigDecimal("100")
         service.addExp(p.getId(), new BigDecimal("100"));
         assertThat(service.getById(p.getId()).getExp()).isEqualTo(100);
     }
