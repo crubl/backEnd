@@ -10,6 +10,7 @@ import app.tourment.Registration;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.*;
@@ -70,14 +71,26 @@ class PlayerServiceTest {
     @Test
     void addExp_withNegativeAmount_throwsValidationException() {
         Player p = service.create("Ivan", "NOOB");
-        assertThatThrownBy(() -> service.addExp(p.getId(), -5))
+        // ИСПРАВЛЕНО: -5 заменено на new BigDecimal("-5")
+        assertThatThrownBy(() -> service.addExp(p.getId(), new BigDecimal("-5")))
+                .isInstanceOf(ValidationException.class);
+    }
+
+    @Test
+    void addExp_withFractionalAmount_throwsValidationException() {
+        Player p = service.create("Ivan", "NOOB");
+        // Новый тест: проверяем, что дробное число не проходит
+        assertThatThrownBy(() -> service.addExp(p.getId(), new BigDecimal("-0.5")))
+                .isInstanceOf(ValidationException.class);
+        assertThatThrownBy(() -> service.addExp(p.getId(), new BigDecimal("1.9")))
                 .isInstanceOf(ValidationException.class);
     }
 
     @Test
     void addExp_updatesPlayerExp() {
         Player p = service.create("Ivan", "NOOB");
-        service.addExp(p.getId(), 100);
+        // ИСПРАВЛЕНО: 100 заменено на new BigDecimal("100")
+        service.addExp(p.getId(), new BigDecimal("100"));
         assertThat(service.getById(p.getId()).getExp()).isEqualTo(100);
     }
 

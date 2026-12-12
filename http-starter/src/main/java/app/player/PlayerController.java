@@ -3,10 +3,10 @@ package app.player;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import jakarta.validation.constraints.PositiveOrZero;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Map;
 
@@ -24,9 +24,7 @@ public class PlayerController {
             @NotBlank(message = "type не должно быть пустым") String type) {}
 
     public record AddExpRequest(
-            @NotNull(message = "amount обязательно")
-            @PositiveOrZero(message = "amount не может быть отрицательным")
-            Long amount) {}
+            @NotNull(message = "amount обязательно") BigDecimal amount) {}
 
     @GetMapping
     public List<Player> getAll(@RequestParam(required = false) String type) {

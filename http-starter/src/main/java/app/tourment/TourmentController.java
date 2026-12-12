@@ -20,10 +20,7 @@ public class TourmentController {
     public record CreateTourmentRequest(
             @NotBlank(message = "type не должно быть пустым") String type,
             @NotBlank(message = "name не должно быть пустым") String name,
-            int gameId,
-            int minExp,
-            int minPlayers,
-            int duration) {}
+            Integer gameId, Integer minExp, Integer minPlayers, Integer duration) {}
 
     @GetMapping
     public List<Tourment> getAll(@RequestParam(required = false) String type) {
@@ -33,8 +30,12 @@ public class TourmentController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public Tourment create(@Valid @RequestBody CreateTourmentRequest req) {
-        return service.create(req.type(), req.name(), req.gameId(),
-                req.minExp(), req.minPlayers(), req.duration());
+        int gameId = req.gameId() != null ? req.gameId() : 1;
+        int minExp = req.minExp() != null ? req.minExp() : 0;
+        int minPlayers = req.minPlayers() != null ? req.minPlayers() : 1;
+        int duration = req.duration() != null ? req.duration() : 60;
+
+        return service.create(req.type(), req.name(), gameId, minExp, minPlayers, duration);
     }
 
     @GetMapping("/{id}")
