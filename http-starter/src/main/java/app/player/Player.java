@@ -2,7 +2,6 @@ package app.player;
 
 import app.exception.ValidationException;
 import app.tourment.Registration;
-import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 
@@ -25,35 +24,27 @@ public abstract class Player {
     private long exp;
 
     @OneToMany(mappedBy = "player", cascade = CascadeType.ALL, orphanRemoval = true)
-    @JsonIgnore
     private List<Registration> registrations = new ArrayList<>();
 
     protected Player() {}
 
     protected Player(String name) {
-        if (name == null || name.isBlank()) {
-            throw new ValidationException("Имя игрока не может быть пустым");
-        }
+        if (name == null || name.isBlank()) throw new ValidationException("Имя игрока не может быть пустым");
         this.name = name;
     }
 
     public Long getId() { return id; }
     public String getName() { return name; }
     public long getExp() { return exp; }
-
     public List<Registration> getRegistrations() { return registrations; }
 
     public void setName(String name) {
-        if (name == null || name.isBlank()) {
-            throw new ValidationException("Имя игрока не может быть пустым");
-        }
+        if (name == null || name.isBlank()) throw new ValidationException("Имя игрока не может быть пустым");
         this.name = name;
     }
 
     public void addExp(long time) {
-        if (time < 0) {
-            throw new ValidationException("Опыт не может быть отрицательным");
-        }
+        if (time < 0) throw new ValidationException("Опыт не может быть отрицательным");
         try {
             this.exp = Math.addExact(this.exp, time);
         } catch (ArithmeticException e) {

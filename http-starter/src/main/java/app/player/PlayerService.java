@@ -6,6 +6,7 @@ import app.repository.PlayerRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -16,10 +17,22 @@ public class PlayerService {
         this.playerRepo = playerRepo;
     }
 
-    public List<Player> getAll(String type) {
+    @Transactional(readOnly = true)
+    public List<PlayerDto> getAll(String type) {
         return playerRepo.findAllWithRegistrations().stream()
                 .filter(p -> type == null || p.type().equalsIgnoreCase(type))
+                .map(this::toDto)
                 .toList();
+    }
+
+    private PlayerDto toDto(Player p) {
+        var regs = p.getRegistrations().stream()
+                .map(r -> new PlayerDto.RegistrationDto(
+                        r.getId(),
+                        r.getTournament().getId(),
+                        r.getTournament().getName()
+                )).toList();
+        return new PlayerDto(p.getId(), p.getName(), p.getExp(), p.type(), regs);
     }
 
     @Transactional
@@ -37,8 +50,7 @@ public class PlayerService {
 
     public Player getById(Long id) {
         if (id <= 0) throw new ValidationException("id должен быть положительным");
-        return playerRepo.findById(id)
-                .orElseThrow(() -> new NotFoundException("Игрок с id " + id + " не найден"));
+        return playerRepo.findById(id).orElseThrow(() -> new NotFoundException("Игрок с id " + id + " не найден"));
     }
 
     @Transactional
@@ -49,9 +61,19 @@ public class PlayerService {
     }
 
     @Transactional
-    public Player addExp(Long id, long amount) {
+    public Player addExp(Long id, BigDecimal amount) {
+        if (amount.compareTo(BigDecimal.ZERO) < 0) throw new ValidationException("Опыт не может быть отрицательным");
+        if (amount.stripTrailingZeros().scale() > 0) throw new ValidationException("Опыт должен быть целым числом");
+
+        long time;
+        try {
+            time = amount.longValueExact();
+        } catch (ArithmeticException e) {
+            throw new ValidationException("Опыт слишком велик");
+        }
+
         Player player = getById(id);
-        player.addExp(amount);
+        player.addExp(time);
         return player;
     }
 
