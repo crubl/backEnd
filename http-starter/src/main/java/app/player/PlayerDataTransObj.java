@@ -2,7 +2,7 @@ package app.player;
 
 import java.util.List;
 
-public record PlayerDto(
+public record PlayerDataTransObj(
         Long id,
         String name,
         long exp,

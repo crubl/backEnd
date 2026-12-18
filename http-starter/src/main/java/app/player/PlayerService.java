@@ -18,21 +18,21 @@ public class PlayerService {
     }
 
     @Transactional(readOnly = true)
-    public List<PlayerDto> getAll(String type) {
+    public List<PlayerDataTransObj> getAll(String type) {
         return playerRepo.findAllWithRegistrations().stream()
                 .filter(p -> type == null || p.type().equalsIgnoreCase(type))
                 .map(this::toDto)
                 .toList();
     }
 
-    private PlayerDto toDto(Player p) {
+    private PlayerDataTransObj toDto(Player p) {
         var regs = p.getRegistrations().stream()
-                .map(r -> new PlayerDto.RegistrationDto(
+                .map(r -> new PlayerDataTransObj.RegistrationDto(
                         r.getId(),
                         r.getTournament().getId(),
                         r.getTournament().getName()
                 )).toList();
-        return new PlayerDto(p.getId(), p.getName(), p.getExp(), p.type(), regs);
+        return new PlayerDataTransObj(p.getId(), p.getName(), p.getExp(), p.type(), regs);
     }
 
     @Transactional

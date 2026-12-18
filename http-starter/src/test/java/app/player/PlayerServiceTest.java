@@ -9,6 +9,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
@@ -78,7 +79,18 @@ class PlayerServiceTest {
         Player p = new NoobPlayer("Ivan");
         when(playerRepo.findById(1L)).thenReturn(Optional.of(p));
 
-        assertThatThrownBy(() -> service.addExp(1L, -5))
+        assertThatThrownBy(() -> service.addExp(1L, new BigDecimal("-5")))
+                .isInstanceOf(ValidationException.class);
+    }
+
+    @Test
+    void addExp_withFractionalAmount_throwsValidationException() {
+        Player p = new NoobPlayer("Ivan");
+        when(playerRepo.findById(1L)).thenReturn(Optional.of(p));
+
+        assertThatThrownBy(() -> service.addExp(1L, new BigDecimal("-0.5")))
+                .isInstanceOf(ValidationException.class);
+        assertThatThrownBy(() -> service.addExp(1L, new BigDecimal("1.9")))
                 .isInstanceOf(ValidationException.class);
     }
 
@@ -98,7 +110,8 @@ class PlayerServiceTest {
         Player p2 = new ProPlayer("Petr");
         when(playerRepo.findAllWithRegistrations()).thenReturn(List.of(p1, p2));
 
-        List<Player> noobs = service.getAll("NOOB");
+        // Теперь getAll возвращает List<PlayerDataTransObj>
+        List<PlayerDataTransObj> noobs = service.getAll("NOOB");
 
         assertThat(noobs).hasSize(1);
         assertThat(noobs.get(0).type()).isEqualTo("Noob");

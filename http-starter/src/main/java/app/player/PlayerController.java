@@ -28,7 +28,7 @@ public class PlayerController {
 
     // ВОЗВРАЩАЕМ List<PlayerDto> вместо List<Player>
     @GetMapping
-    public List<PlayerDto> getAll(@RequestParam(required = false) String type) {
+    public List<PlayerDataTransObj> getAll(@RequestParam(required = false) String type) {
         return service.getAll(type);
     }
 
