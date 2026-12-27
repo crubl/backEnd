@@ -7,6 +7,7 @@ public record PlayerDataTransObj(
         String name,
         long exp,
         String type,
+        String ownerUsername,
         List<RegistrationDto> registrations
 )
 {

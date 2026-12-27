@@ -29,6 +29,9 @@ public abstract class Tourment {
     @Enumerated(EnumType.STRING)
     private Status status;
 
+    @Version
+    private Long version;
+
     @OneToMany(mappedBy = "tournament", cascade = CascadeType.ALL, orphanRemoval = true)
     @JsonIgnore
     private List<Registration> registrations = new ArrayList<>();

@@ -1,10 +1,14 @@
 package app.tourment;
 
 import app.exception.ConflictException;
+import app.exception.ForbiddenException;
 import app.player.Player;
-import app.player.PlayerService;
+import app.exception.NotFoundException;
+import app.exception.ValidationException;
+import app.repository.PlayerRepository;
 import app.repository.RegistrationRepository;
 import app.repository.TourmentRepository;
+import app.user.AppUser;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -14,17 +18,24 @@ import java.util.List;
 public class RegistrationService {
     private final RegistrationRepository regRepo;
     private final TourmentRepository tourmentRepo;
-    private final PlayerService playerService;
+    private final PlayerRepository playerRepo;
 
-    public RegistrationService(RegistrationRepository regRepo, TourmentRepository tourmentRepo, PlayerService playerService) {
+    public RegistrationService(RegistrationRepository regRepo, TourmentRepository tourmentRepo, PlayerRepository playerRepo) {
         this.regRepo = regRepo;
         this.tourmentRepo = tourmentRepo;
-        this.playerService = playerService;
+        this.playerRepo = playerRepo;
     }
 
     @Transactional
-    public Registration register(Long tournamentId, Long playerId) {
-        Player player = playerService.getById(playerId);
+    public Registration register(Long tournamentId, Long playerId, AppUser.Role role, Long currentUserId) {
+        if (playerId == null || playerId <= 0) throw new ValidationException("playerId должен быть положительным");
+        Player player = playerRepo.findById(playerId)
+                .orElseThrow(() -> new NotFoundException("Игрок с id " + playerId + " не найден"));
+        if (role != AppUser.Role.ADMIN &&
+                (player.getOwner() == null || !player.getOwner().getId().equals(currentUserId))) {
+            throw new ForbiddenException("Можно регистрировать только своего игрока");
+        }
+
         Tourment tourment = tourmentRepo.findById(tournamentId)
                 .orElseThrow(() -> new ConflictException("Турнир не найден"));
 
@@ -45,7 +56,13 @@ public class RegistrationService {
         return reg;
     }
 
-    public List<Registration> getAll() {
-        return regRepo.findAll();
+    @Transactional(readOnly = true)
+    public List<Registration> getAll(AppUser.Role role, Long currentUserId) {
+        List<Registration> all = regRepo.findAllWithPlayerAndTournament();
+        if (role == AppUser.Role.ADMIN) return all;
+        return all.stream()
+                .filter(r -> r.getPlayer().getOwner() != null
+                        && r.getPlayer().getOwner().getId().equals(currentUserId))
+                .toList();
     }
 }

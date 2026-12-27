@@ -2,6 +2,7 @@ package app.repository;
 
 import app.player.NoobPlayer;
 import app.player.Player;
+import app.user.AppUser;
 import app.tourment.NoobTourment;
 import app.tourment.Registration;
 import app.tourment.Tourment;
@@ -36,12 +37,16 @@ class PlayerRepositoryIntegrationTest {
     @Autowired private PlayerRepository playerRepo;
     @Autowired private TourmentRepository tourmentRepo;
     @Autowired private RegistrationRepository regRepo;
+    @Autowired private UserRepository userRepo;
 
     @Autowired private EntityManager entityManager;
 
     @Test
     void saveRegistration_withRelations_persistsCorrectly() {
-        Player p = playerRepo.save(new NoobPlayer("Ivan"));
+        AppUser owner = userRepo.save(new AppUser("alice", "hash", AppUser.Role.USER));
+        NoobPlayer playerEntity = new NoobPlayer("Ivan");
+        playerEntity.setOwner(owner);
+        Player p = playerRepo.save(playerEntity);
         Tourment t = tourmentRepo.save(new NoobTourment(1, "Cup", 0, 1, 60));
 
         Registration reg = regRepo.save(new Registration(p, t));

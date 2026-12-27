@@ -2,6 +2,8 @@ package app.player;
 
 import app.exception.ValidationException;
 import app.tourment.Registration;
+import app.user.AppUser;
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.persistence.*;
 
@@ -23,7 +25,16 @@ public abstract class Player {
     @Column(nullable = false)
     private long exp;
 
+    @Version
+    private Long version;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "user_id")
+    @JsonIgnore
+    private AppUser owner;
+
     @OneToMany(mappedBy = "player", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
     private List<Registration> registrations = new ArrayList<>();
 
     protected Player() {}
@@ -36,7 +47,10 @@ public abstract class Player {
     public Long getId() { return id; }
     public String getName() { return name; }
     public long getExp() { return exp; }
+    public AppUser getOwner() { return owner; }
     public List<Registration> getRegistrations() { return registrations; }
+
+    public void setOwner(AppUser owner) { this.owner = owner; }
 
     public void setName(String name) {
         if (name == null || name.isBlank()) throw new ValidationException("Имя игрока не может быть пустым");
