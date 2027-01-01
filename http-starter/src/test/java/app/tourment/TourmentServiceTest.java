@@ -60,7 +60,7 @@ class TourmentServiceTest {
     @Test
     void changeStatus_openToGoing_whenEnoughRegistered() {
         Tourment t = new NoobTourment(1, "Cup", 0, 1, 7);
-        when(tourmentRepo.findById(1L)).thenReturn(Optional.of(t));
+        when(tourmentRepo.findByIdForUpdate(1L)).thenReturn(Optional.of(t));
         when(regRepo.countByTournamentId(1L)).thenReturn(1L);
 
         service.changeStatus(1L);
@@ -71,7 +71,7 @@ class TourmentServiceTest {
     @Test
     void changeStatus_openToGoing_whenNotEnoughRegistered_throwsConflict() {
         Tourment t = new NoobTourment(1, "Cup", 0, 3, 7);
-        when(tourmentRepo.findById(1L)).thenReturn(Optional.of(t));
+        when(tourmentRepo.findByIdForUpdate(1L)).thenReturn(Optional.of(t));
         when(regRepo.countByTournamentId(1L)).thenReturn(0L);
 
         assertThatThrownBy(() -> service.changeStatus(1L))
@@ -85,7 +85,7 @@ class TourmentServiceTest {
         t.changeStatus(1); // Open -> Going
         t.changeStatus(1); // Going -> Finished
 
-        when(tourmentRepo.findById(1L)).thenReturn(Optional.of(t));
+        when(tourmentRepo.findByIdForUpdate(1L)).thenReturn(Optional.of(t));
         when(regRepo.countByTournamentId(1L)).thenReturn(1L);
 
         assertThatThrownBy(() -> service.changeStatus(1L))

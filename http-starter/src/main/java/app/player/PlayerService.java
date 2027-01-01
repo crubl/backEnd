@@ -24,8 +24,10 @@ public class PlayerService {
 
     @Transactional(readOnly = true)
     public List<PlayerDataTransObj> getAll(String type, AppUser.Role role, Long currentUserId) {
-        return playerRepo.findAllWithRegistrations().stream()
-                .filter(p -> role == AppUser.Role.ADMIN || (p.getOwner() != null && p.getOwner().getId().equals(currentUserId)))
+        List<Player> players = role == AppUser.Role.ADMIN
+                ? playerRepo.findAllWithRegistrations()
+                : playerRepo.findAllByOwnerIdWithRegistrations(currentUserId);
+        return players.stream()
                 .filter(p -> type == null || p.type().equalsIgnoreCase(type))
                 .map(this::toDto)
                 .toList();
@@ -78,9 +80,10 @@ public class PlayerService {
     }
 
     @Transactional(readOnly = true)
-    public Player getByOwnerUserId(Long ownerUserId) {
-        return playerRepo.findByOwnerId(ownerUserId)
+    public PlayerDataTransObj getMyProfile(Long ownerUserId) {
+        Player player = playerRepo.findDetailedByOwnerId(ownerUserId)
                 .orElseThrow(() -> new NotFoundException("Профиль игрока для текущего пользователя не найден"));
+        return toDto(player);
     }
 
     public void assertCanAccess(Player player, AppUser.Role role, Long currentUserId) {

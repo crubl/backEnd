@@ -2,9 +2,9 @@ package app.tourment;
 
 import app.exception.ConflictException;
 import app.exception.ForbiddenException;
-import app.player.Player;
 import app.exception.NotFoundException;
 import app.exception.ValidationException;
+import app.player.Player;
 import app.repository.PlayerRepository;
 import app.repository.RegistrationRepository;
 import app.repository.TourmentRepository;
@@ -16,6 +16,8 @@ import java.util.List;
 
 @Service
 public class RegistrationService {
+    private static final List<Tourment.Status> ACTIVE_STATUSES = List.of(Tourment.Status.Open, Tourment.Status.Going);
+
     private final RegistrationRepository regRepo;
     private final TourmentRepository tourmentRepo;
     private final PlayerRepository playerRepo;
@@ -29,14 +31,18 @@ public class RegistrationService {
     @Transactional
     public Registration register(Long tournamentId, Long playerId, AppUser.Role role, Long currentUserId) {
         if (playerId == null || playerId <= 0) throw new ValidationException("playerId должен быть положительным");
-        Player player = playerRepo.findById(playerId)
+        if (tournamentId == null || tournamentId <= 0) throw new ValidationException("tournamentId должен быть положительным");
+
+        // Блокировки строк игрока и турнира сериализуют параллельные регистрации
+        // и смену статуса турнира администратором (в едином порядке: игрок -> турнир).
+        Player player = playerRepo.findByIdForUpdate(playerId)
                 .orElseThrow(() -> new NotFoundException("Игрок с id " + playerId + " не найден"));
         if (role != AppUser.Role.ADMIN &&
                 (player.getOwner() == null || !player.getOwner().getId().equals(currentUserId))) {
             throw new ForbiddenException("Можно регистрировать только своего игрока");
         }
 
-        Tourment tourment = tourmentRepo.findById(tournamentId)
+        Tourment tourment = tourmentRepo.findByIdForUpdate(tournamentId)
                 .orElseThrow(() -> new ConflictException("Турнир не найден"));
 
         if (regRepo.existsByPlayerIdAndTournamentId(playerId, tournamentId)) {
@@ -51,6 +57,11 @@ public class RegistrationService {
             throw new ConflictException("Регистрация невозможна: статус турнира — " + tourment.getStatus());
         }
 
+        long activeCount = regRepo.countByPlayerIdAndTournamentStatusIn(playerId, ACTIVE_STATUSES);
+        if (activeCount >= player.maxActiveTourments()) {
+            throw new ConflictException("Достигнут лимит активных турниров для игрока: " + player.maxActiveTourments());
+        }
+
         Registration reg = new Registration(player, tourment);
         regRepo.save(reg);
         return reg;
@@ -58,11 +69,9 @@ public class RegistrationService {
 
     @Transactional(readOnly = true)
     public List<Registration> getAll(AppUser.Role role, Long currentUserId) {
-        List<Registration> all = regRepo.findAllWithPlayerAndTournament();
-        if (role == AppUser.Role.ADMIN) return all;
-        return all.stream()
-                .filter(r -> r.getPlayer().getOwner() != null
-                        && r.getPlayer().getOwner().getId().equals(currentUserId))
-                .toList();
+        if (role == AppUser.Role.ADMIN) {
+            return regRepo.findAllWithPlayerAndTournament();
+        }
+        return regRepo.findAllByOwnerIdWithPlayerAndTournament(currentUserId);
     }
 }

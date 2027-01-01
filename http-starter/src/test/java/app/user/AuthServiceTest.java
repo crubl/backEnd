@@ -2,6 +2,7 @@ package app.user;
 
 import app.exception.ConflictException;
 import app.exception.ValidationException;
+import app.repository.PlayerRepository;
 import app.repository.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -21,6 +22,8 @@ class AuthServiceTest {
 
     @Mock
     private UserRepository userRepository;
+    @Mock
+    private PlayerRepository playerRepository;
 
     private PasswordEncoder encoder;
     private AuthService service;
@@ -28,7 +31,7 @@ class AuthServiceTest {
     @BeforeEach
     void setUp() {
         encoder = new BCryptPasswordEncoder();
-        service = new AuthService(userRepository, encoder);
+        service = new AuthService(new UserService(userRepository, playerRepository, encoder));
     }
 
     @Test
@@ -50,6 +53,13 @@ class AuthServiceTest {
         assertThatThrownBy(() -> service.register("alice", "secret123"))
                 .isInstanceOf(ConflictException.class);
         verify(userRepository, never()).save(any());
+    }
+
+    @Test
+    void register_withColonInUsername_throwsValidation() {
+        assertThatThrownBy(() -> service.register("a:b", "secret123"))
+                .isInstanceOf(ValidationException.class);
+        verify(userRepository, never()).existsByUsername(any());
     }
 
     @Test

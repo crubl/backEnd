@@ -172,11 +172,12 @@ class PlayerServiceTest {
     }
 
     @Test
-    void getAll_forUser_returnsOnlyOwnPlayers_andFiltersByType() {
+    void getAll_forUser_loadsOnlyOwnPlayersFromDb_andFiltersByType() {
         Player p1 = new NoobPlayer("Ivan");
         p1.setOwner(user(1L, "alice"));
         Player p2 = new ProPlayer("Petr");
         p2.setOwner(user(2L, "bob"));
+        when(playerRepo.findAllByOwnerIdWithRegistrations(1L)).thenReturn(List.of(p1));
         when(playerRepo.findAllWithRegistrations()).thenReturn(List.of(p1, p2));
 
         List<PlayerDataTransObj> own = service.getAll(null, AppUser.Role.USER, 1L);
@@ -185,7 +186,26 @@ class PlayerServiceTest {
         assertThat(own.get(0).ownerUsername()).isEqualTo("alice");
 
         assertThat(service.getAll("PRO", AppUser.Role.USER, 1L)).isEmpty();
+        verify(playerRepo, never()).findAllWithRegistrations();
+        verify(playerRepo, times(2)).findAllByOwnerIdWithRegistrations(1L);
+
         assertThat(service.getAll("PRO", AppUser.Role.ADMIN, 99L)).hasSize(1);
         assertThat(service.getAll(null, AppUser.Role.ADMIN, 99L)).hasSize(2);
+        verify(playerRepo, times(2)).findAllWithRegistrations();
+    }
+
+    @Test
+    void getMyProfile_usesDetailedQueryByOwnerId() {
+        Player p = new NoobPlayer("Ivan");
+        AppUser owner = user(1L, "alice");
+        p.setOwner(owner);
+        when(playerRepo.findDetailedByOwnerId(1L)).thenReturn(Optional.of(p));
+
+        PlayerDataTransObj dto = service.getMyProfile(1L);
+
+        assertThat(dto.name()).isEqualTo("Ivan");
+        assertThat(dto.ownerUsername()).isEqualTo("alice");
+        verify(playerRepo).findDetailedByOwnerId(1L);
+        verify(playerRepo, never()).findAllWithRegistrations();
     }
 }

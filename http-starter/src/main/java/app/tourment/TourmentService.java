@@ -19,6 +19,7 @@ public class TourmentService {
         this.regRepo = regRepo;
     }
 
+    @Transactional(readOnly = true)
     public List<Tourment> getAll(String type) {
         return tourmentRepo.findAll().stream()
                 .filter(t -> type == null || t.type().equalsIgnoreCase(type))
@@ -53,7 +54,9 @@ public class TourmentService {
 
     @Transactional
     public Tourment changeStatus(Long id) {
-        Tourment tourment = getById(id);
+        if (id == null || id <= 0) throw new ValidationException("id должен быть положительным");
+        Tourment tourment = tourmentRepo.findByIdForUpdate(id)
+                .orElseThrow(() -> new NotFoundException("Турнир с id " + id + " не найден"));
         long registeredCount = regRepo.countByTournamentId(id);
         tourment.changeStatus((int) registeredCount);
         return tourment;

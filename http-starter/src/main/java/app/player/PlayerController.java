@@ -37,8 +37,7 @@ public class PlayerController {
 
     @GetMapping("/me")
     public PlayerDataTransObj getMe(@AuthenticationPrincipal AppUserDetails principal) {
-        Player player = service.getByOwnerUserId(principal.getId());
-        return service.getByIdDto(player.getId(), principal.getRole(), principal.getId());
+        return service.getMyProfile(principal.getId());
     }
 
     @PostMapping
