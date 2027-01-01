@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class PlayerService {
@@ -57,7 +58,7 @@ public class PlayerService {
         if (type == null || type.isBlank()) throw new ValidationException("type не должно быть пустым");
         if (ownerUserId == null) throw new ValidationException("ownerUserId обязателен");
 
-        Player player = switch (type.toUpperCase()) {
+        Player player = switch (type.toUpperCase(Locale.ROOT)) {
             case "NOOB" -> new NoobPlayer(name);
             case "PRO" -> new ProPlayer(name);
             default -> throw new ValidationException("Неизвестный тип игрока: " + type);

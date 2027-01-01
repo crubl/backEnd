@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Locale;
 
 @Service
 public class TourmentService {
@@ -27,7 +28,7 @@ public class TourmentService {
     }
 
     public Tourment getById(Long id) {
-        if (id <= 0) throw new ValidationException("id должен быть положительным");
+        if (id == null || id <= 0) throw new ValidationException("id должен быть положительным");
         return tourmentRepo.findById(id)
                 .orElseThrow(() -> new NotFoundException("Турнир с id " + id + " не найден"));
     }
@@ -35,9 +36,16 @@ public class TourmentService {
     @Transactional
     public Tourment create(String type, String name, int gameId, int minExp, int minPlayers, int duration) {
         if (name == null || name.isBlank()) throw new ValidationException("Название турнира не может быть пустым");
+        if (name.length() > Tourment.MAX_NAME_LENGTH) {
+            throw new ValidationException("Название турнира не должно превышать " + Tourment.MAX_NAME_LENGTH + " символов");
+        }
         if (type == null || type.isBlank()) throw new ValidationException("Тип турнира не может быть пустым");
+        if (gameId <= 0) throw new ValidationException("gameId должен быть положительным");
+        if (minExp < 0) throw new ValidationException("minExp не может быть отрицательным");
+        if (minPlayers < 1) throw new ValidationException("minPlayers должен быть не меньше 1");
+        if (duration <= 0) throw new ValidationException("duration должен быть положительным");
 
-        Tourment tourment = switch (type.toUpperCase()) {
+        Tourment tourment = switch (type.toUpperCase(Locale.ROOT)) {
             case "NOOB" -> new NoobTourment(gameId, name, minExp, minPlayers, duration);
             case "PRO" -> new ProTourment(gameId, name, minExp, minPlayers, duration);
             default -> throw new ValidationException("Неизвестный тип турнира: " + type);

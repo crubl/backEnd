@@ -5,6 +5,7 @@ import app.exception.ValidationException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.stereotype.Component;
@@ -39,7 +40,7 @@ public class AdminInitializer implements ApplicationRunner {
         try {
             AppUser created = userService.create(adminUsername, adminPassword, AppUser.Role.ADMIN);
             log.info("Создана учётная запись администратора '{}'", created.getUsername());
-        } catch (ConflictException e) {
+        } catch (ConflictException | DataIntegrityViolationException e) {
             log.info("Учётная запись администратора '{}' уже существует, создание пропущено", adminUsername.trim());
         } catch (ValidationException e) {
             log.error("Не удалось создать администратора: {}", e.getMessage());

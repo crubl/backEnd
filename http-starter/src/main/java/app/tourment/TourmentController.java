@@ -43,7 +43,7 @@ public class TourmentController {
 
     @PutMapping("/{id}")
     public Tourment update(@PathVariable Long id, @RequestBody Map<String, String> body) {
-        return service.update(id, body.get("name"));
+        return service.update(id, body == null ? null : body.get("name"));
     }
 
     @DeleteMapping("/{id}")

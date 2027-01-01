@@ -10,6 +10,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Objects;
 import java.util.regex.Pattern;
@@ -63,6 +64,9 @@ public class UserService {
         }
         if (rawPassword.length() < 4) {
             throw new ValidationException("password должен быть не короче 4 символов");
+        }
+        if (rawPassword.getBytes(StandardCharsets.UTF_8).length > 72) {
+            throw new ValidationException("password не должен превышать 72 байта");
         }
     }
 

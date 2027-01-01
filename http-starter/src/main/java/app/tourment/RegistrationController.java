@@ -1,8 +1,6 @@
 package app.tourment;
 
-import app.exception.ForbiddenException;
 import app.security.AppUserDetails;
-import app.user.AppUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Positive;
 import org.springframework.http.HttpStatus;

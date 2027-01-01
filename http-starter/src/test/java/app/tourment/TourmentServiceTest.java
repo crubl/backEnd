@@ -51,6 +51,26 @@ class TourmentServiceTest {
     }
 
     @Test
+    void create_withInvalidFields_throwsValidationException() {
+        assertThatThrownBy(() -> service.create("NOOB", "Cup", 0, 0, 1, 7))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("gameId");
+        assertThatThrownBy(() -> service.create("NOOB", "Cup", 1, -1, 1, 7))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("minExp");
+        assertThatThrownBy(() -> service.create("NOOB", "Cup", 1, 0, 0, 7))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("minPlayers");
+        assertThatThrownBy(() -> service.create("NOOB", "Cup", 1, 0, 1, 0))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("duration");
+        assertThatThrownBy(() -> service.create("NOOB", "x".repeat(256), 1, 0, 1, 7))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("255");
+        verifyNoInteractions(tourmentRepo);
+    }
+
+    @Test
     void getById_whenNotExists_throwsNotFoundException() {
         when(tourmentRepo.findById(999L)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.getById(999L))

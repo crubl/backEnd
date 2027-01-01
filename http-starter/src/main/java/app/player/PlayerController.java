@@ -1,7 +1,6 @@
 package app.player;
 
 import app.security.AppUserDetails;
-import app.user.AppUser;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -56,7 +55,7 @@ public class PlayerController {
     @PutMapping("/{id}")
     public Player update(@PathVariable Long id, @RequestBody Map<String, String> body,
                          @AuthenticationPrincipal AppUserDetails principal) {
-        return service.update(id, body.get("name"), principal.getRole(), principal.getId());
+        return service.update(id, body == null ? null : body.get("name"), principal.getRole(), principal.getId());
     }
 
     @DeleteMapping("/{id}")

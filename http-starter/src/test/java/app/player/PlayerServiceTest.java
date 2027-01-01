@@ -80,6 +80,13 @@ class PlayerServiceTest {
     }
 
     @Test
+    void create_withTooLongName_throwsValidationException() {
+        assertThatThrownBy(() -> service.create("x".repeat(256), "NOOB", 1L))
+                .isInstanceOf(ValidationException.class)
+                .hasMessageContaining("255");
+    }
+
+    @Test
     void create_withUnknownType_throwsValidationException() {
         assertThatThrownBy(() -> service.create("Ivan", "GOD", 1L))
                 .isInstanceOf(ValidationException.class)

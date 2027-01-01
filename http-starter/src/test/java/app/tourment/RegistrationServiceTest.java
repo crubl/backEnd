@@ -2,6 +2,7 @@ package app.tourment;
 
 import app.exception.ConflictException;
 import app.exception.ForbiddenException;
+import app.exception.NotFoundException;
 import app.player.NoobPlayer;
 import app.player.Player;
 import app.player.ProPlayer;
@@ -45,6 +46,20 @@ class RegistrationServiceTest {
     @BeforeEach
     void setUp() {
         service = new RegistrationService(regRepo, tourmentRepo, playerRepo);
+    }
+
+    @Test
+    void register_whenTournamentNotFound_throwsNotFound_andDoesNotSave() {
+        Player p = new NoobPlayer("Ivan");
+        p.setOwner(user(1L, "alice"));
+
+        when(playerRepo.findByIdForUpdate(1L)).thenReturn(Optional.of(p));
+        when(tourmentRepo.findByIdForUpdate(999L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.register(999L, 1L, AppUser.Role.USER, 1L))
+                .isInstanceOf(NotFoundException.class)
+                .hasMessageContaining("Турнир");
+        verify(regRepo, never()).save(any());
     }
 
     @Test

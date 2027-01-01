@@ -10,6 +10,7 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @RestController
@@ -67,7 +68,7 @@ public class AdminController {
             throw new ValidationException("role обязательна");
         }
         try {
-            return AppUser.Role.valueOf(rawRole.trim().toUpperCase());
+            return AppUser.Role.valueOf(rawRole.trim().toUpperCase(Locale.ROOT));
         } catch (IllegalArgumentException e) {
             throw new ValidationException("Неизвестная роль: " + rawRole + " (допустимо: USER, ADMIN)");
         }

@@ -15,6 +15,8 @@ import java.util.List;
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
 @DiscriminatorColumn(name = "type", discriminatorType = DiscriminatorType.STRING)
 public abstract class Player {
+    public static final int MAX_NAME_LENGTH = 255;
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -40,8 +42,7 @@ public abstract class Player {
     protected Player() {}
 
     protected Player(String name) {
-        if (name == null || name.isBlank()) throw new ValidationException("Имя игрока не может быть пустым");
-        this.name = name;
+        setName(name);
     }
 
     public Long getId() { return id; }
@@ -54,6 +55,9 @@ public abstract class Player {
 
     public void setName(String name) {
         if (name == null || name.isBlank()) throw new ValidationException("Имя игрока не может быть пустым");
+        if (name.length() > MAX_NAME_LENGTH) {
+            throw new ValidationException("Имя игрока не должно превышать " + MAX_NAME_LENGTH + " символов");
+        }
         this.name = name;
     }
 

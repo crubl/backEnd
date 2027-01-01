@@ -83,7 +83,9 @@ class SecurityFilterChainTest {
 
     @Test
     void anonymousRequest_isUnauthorized() throws Exception {
-        assertThat(request("GET", "/players", null).getStatus()).isEqualTo(401);
+        MockHttpServletResponse unauthorized = request("GET", "/players", null);
+        assertThat(unauthorized.getStatus()).isEqualTo(401);
+        assertThat(unauthorized.getHeader("WWW-Authenticate")).contains("Basic");
         assertThat(request("POST", "/auth/register", null).getStatus()).isEqualTo(200);
     }
 

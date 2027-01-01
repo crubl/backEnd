@@ -97,6 +97,10 @@ req GET "/players?type=PRO" "$BOB"     # профиль Petr
 # Администратор видит всех игроков
 req GET /players "$ADMIN"
 
+# Нельзя привязать игрока к пользователю, у которого уже есть профиль (409, владелец не меняется)
+req PUT /admin/players/1/owner "$ADMIN" '{"userId":3}'
+req GET /players/1 "$ALICE"
+
 ###############################################################################
 # 3. Отказ в доступе к чужим ресурсам: данные остаются неизменными (403)
 ###############################################################################
@@ -136,6 +140,13 @@ req GET /tournaments "$ALICE"
 req GET "/tournaments?type=PRO" "$BOB"
 req GET /tournaments/1 "$ADMIN"   # убеждаемся, что имя не изменено после запроса, отклонённого с 403
 
+# Некорректные данные турнира и отсутствующие сущности (400 / 404)
+req POST /tournaments "$ADMIN" '{"type":"NOOB","name":"Bad Cup","gameId":1,"minExp":0,"minPlayers":0,"duration":7}'   # 400: minPlayers < 1
+req POST /tournaments "$ADMIN" '{"type":"NOOB","name":"Bad Cup","gameId":1,"minExp":0,"minPlayers":1,"duration":0}'   # 400: duration <= 0
+req POST /tournaments "$ADMIN" '{"type":"NOOB","name":"Bad Cup","gameId":0,"minExp":0,"minPlayers":1,"duration":7}'   # 400: gameId <= 0
+req POST /tournaments "$ADMIN" '{"type":"UNKNOWN","name":"Bad Cup","gameId":1,"minExp":0,"minPlayers":1,"duration":7}' # 400
+req GET /tournaments/999 "$ADMIN"   # 404
+
 ###############################################################################
 # 5. Регистрация на турниры: только своего игрока, с проверкой предметных правил
 ###############################################################################
@@ -150,6 +161,10 @@ req POST /registrations "$BOB" '{"tournamentId":1,"playerId":2}'
 
 # Повторная регистрация (409)
 req POST /registrations "$ALICE" '{"tournamentId":1,"playerId":1}'
+
+# Несуществующий турнир (404) и несуществующий игрок (404)
+req POST /registrations "$ALICE" '{"tournamentId":999,"playerId":1}'
+req POST /registrations "$ALICE" '{"tournamentId":1,"playerId":999}'
 
 # Недостаточно опыта для PRO-турнира (409: у bob 0 опыта, требуется 100)
 req POST /registrations "$BOB" '{"tournamentId":2,"playerId":2}'
@@ -190,9 +205,14 @@ req GET /admin/users "$ADMIN"
 req POST /admin/users "$ADMIN" '{"username":"charlie","password":"pass123","role":"USER"}'
 req POST /admin/users "$ADMIN" '{"username":"root2","password":"pass123","role":"ADMIN"}'
 
-# Некорректные данные администратора (400)
+# Некорректные данные администратора (400 / 409)
 req POST /admin/users "$ADMIN" '{"username":"x:y","password":"pass123","role":"USER"}'
 req POST /admin/users "$ADMIN" '{"username":"badrole","password":"pass123","role":"GOD"}'
+req POST /admin/users "$ADMIN" '{"username":"bob","password":"pass123","role":"USER"}'   # 409: username занят
+req PUT /admin/users/999/role "$ADMIN" '{"role":"USER"}'                                 # 404
+req DELETE /admin/users/999 "$ADMIN"                                                     # 404
+req PUT /admin/users/4/role "$ADMIN" '{}'                                                # 400: role обязательна
+req PUT /admin/players/999/owner "$ADMIN" '{"userId":2}' # 404: игрок не найден
 
 # Администратор не может удалить себя или снять с себя роль администратора (409)
 req PUT /admin/users/1/role "$ADMIN" '{"role":"USER"}'
@@ -202,7 +222,7 @@ req DELETE /admin/users/1 "$ADMIN"
 req PUT /admin/users/5/role "$ADMIN" '{"role":"USER"}'          # 200: root2 становится USER
 req POST /tournaments "$ROOT2" '{"type":"NOOB","name":"Denied","gameId":1,"minExp":0,"minPlayers":0,"duration":7}'  # 403
 req PUT /admin/users/5/role "$ADMIN" '{"role":"ADMIN"}'         # 200: возвращаем ADMIN
-req POST /tournaments "$ROOT2" '{"type":"NOOB","name":"Root2 Cup","gameId":1,"minExp":0,"minPlayers":0,"duration":7}'  # 201
+req POST /tournaments "$ROOT2" '{"type":"NOOB","name":"Root2 Cup","gameId":1,"minExp":0,"minPlayers":1,"duration":7}'  # 201
 
 req GET /auth/login "$CHARLIE"
 req PUT /admin/users/4/role "$ADMIN" '{"role":"ADMIN"}'         # 200: повышаем charlie

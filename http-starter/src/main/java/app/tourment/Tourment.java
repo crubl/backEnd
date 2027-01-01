@@ -14,6 +14,8 @@ import java.util.List;
 @Inheritance(strategy = InheritanceType.SINGLE_TABLE)
 @DiscriminatorColumn(name = "type", discriminatorType = DiscriminatorType.STRING)
 public abstract class Tourment {
+    public static final int MAX_NAME_LENGTH = 255;
+
     public enum Status { Open, Going, Finished }
 
     @Id
@@ -57,6 +59,9 @@ public abstract class Tourment {
 
     public void setName(String name) {
         if (name == null || name.isBlank()) throw new ValidationException("Название турнира не может быть пустым");
+        if (name.length() > MAX_NAME_LENGTH) {
+            throw new ValidationException("Название турнира не должно превышать " + MAX_NAME_LENGTH + " символов");
+        }
         this.name = name;
     }
 

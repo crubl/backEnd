@@ -30,7 +30,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(sm -> sm.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/register").permitAll()
+                        .requestMatchers("/auth/register", "/error").permitAll()
                         .requestMatchers("/auth/login", "/auth/me").authenticated()
                         .requestMatchers(HttpMethod.GET, "/tournaments/**").authenticated()
                         .requestMatchers(HttpMethod.POST, "/tournaments", "/tournaments/*/status").hasRole("ADMIN")
@@ -40,8 +40,11 @@ public class SecurityConfig {
                         .anyRequest().authenticated()
                 )
                 .exceptionHandling(ex -> ex
-                        .authenticationEntryPoint((req, resp, e) -> writeError(resp, objectMapper,
-                                HttpServletResponse.SC_UNAUTHORIZED, "Требуется аутентификация"))
+                        .authenticationEntryPoint((req, resp, e) -> {
+                            resp.setHeader("WWW-Authenticate", "Basic realm=\"tournament\"");
+                            writeError(resp, objectMapper,
+                                    HttpServletResponse.SC_UNAUTHORIZED, "Требуется аутентификация");
+                        })
                         .accessDeniedHandler((req, resp, e) -> writeError(resp, objectMapper,
                                 HttpServletResponse.SC_FORBIDDEN, "Недостаточно прав"))
                 )

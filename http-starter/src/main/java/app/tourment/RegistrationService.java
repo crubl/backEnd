@@ -43,7 +43,7 @@ public class RegistrationService {
         }
 
         Tourment tourment = tourmentRepo.findByIdForUpdate(tournamentId)
-                .orElseThrow(() -> new ConflictException("Турнир не найден"));
+                .orElseThrow(() -> new NotFoundException("Турнир с id " + tournamentId + " не найден"));
 
         if (regRepo.existsByPlayerIdAndTournamentId(playerId, tournamentId)) {
             throw new ConflictException("Игрок уже зарегистрирован на этот турнир");
